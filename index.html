@@ -69,7 +69,22 @@ body{background:radial-gradient(120% 80% at 50% 0%,#12284a 0%,var(--bg) 62%);col
  #btns{gap:6px}#btns button{width:58px;height:58px}#btns .j{width:74px;height:74px}
 }
 @media (hover:hover) and (pointer:fine){#pad{display:none}#keys{display:block}}
-@media (prefers-reduced-motion:reduce){#rname,#toast{transition:none}}
+#story{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding:3%;background:linear-gradient(#04081600 35%,#040816c8);cursor:pointer}
+#story.on{display:flex}
+@media (orientation:landscape){#story{align-items:flex-start;padding-top:4%;background:linear-gradient(#040816c8,#04081600 65%)}}
+body.tale #pad{opacity:.3;transition:opacity .3s}
+body.tale #toast{opacity:0!important}
+#story .box{width:min(94%,560px);background:#08112ef0;border:1px solid #3a5f86;border-radius:12px;padding:12px 16px 10px;box-shadow:0 0 30px #6ff0e022;text-align:left}
+#story .who{display:block;font-size:15px;color:var(--amber);margin-bottom:3px}
+#story .who.n{color:var(--dim)}
+#story .who.v{color:var(--cyan);text-shadow:0 0 10px #6ff0e088}
+#story .txt{margin:0;font-size:16px;line-height:1.45;color:#e9eefc;min-height:2.9em}
+#story .txt.n{font-style:italic;color:#d6def5}
+#story .more{display:block;text-align:right;font-size:12px;color:var(--dim);margin-top:4px}
+#story .more::after{content:' ▸';display:inline-block;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateX(3px)}}
+@media (orientation:portrait){#story{padding:2%}#story .txt{font-size:15px}}
+@media (prefers-reduced-motion:reduce){#rname,#toast{transition:none}#story .more::after{animation:none}}
 </style>
 </head>
 <body>
@@ -78,6 +93,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#12284a 0%,var(--bg) 62%);col
  <div id="hud"><div id="hp"></div><div id="ab"></div><canvas id="mini" width="220" height="112"></canvas></div>
  <div id="rname" class="px"></div>
  <div id="toast"><b class="px"></b><span></span></div>
+ <div id="story" role="dialog" aria-live="polite"><div class="box"><b class="who px"></b><p class="txt"></p><span class="more">Tocca per continuare</span></div></div>
  <div class="ov on" id="title">
   <h1 class="px">Lumenfondo</h1>
   <p>Il Cuore della foresta si è spento e l'ombra sale dalle radici. Tu sei Favilla, custode dell'ultima lanterna: scendi fino in fondo e riaccendilo.</p>
@@ -309,7 +325,7 @@ let S,cur,p,en=[],items=[],parts=[],shots=[],orbs=[],broken=new Set(),mode='titl
 const inp={l:0,r:0,d:0,jump:0,atk:0,dash:0},prev={...inp},keys={},touch={};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function startPos(){const e=byK.A.ents.find(e=>e.ch=='P');return{x:e.x*T+3,y:e.y*T+2}}
-function fresh(){return{spawn:startPos(),pos:null,got:[],broken:[],visited:[],hints:[],maxHp:3,lit:false,done:false,time:0}}
+function fresh(){return{spawn:startPos(),pos:null,got:[],broken:[],visited:[],hints:[],story:[],maxHp:3,lit:false,done:false,time:0}}
 const has=c=>S.got.some(g=>g.endsWith(':'+c));
 function save(){if(p&&!tide&&!deathT)S.pos={x:p.x,y:p.y,hp:p.hp};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.spawn)return s}catch(e){}return null}
@@ -381,11 +397,11 @@ function setTheme(name){if(!mus.out||name===mus.theme||name===mus.next)return;co
  if(!mus.theme){mus.theme=name;mus.next=null;mus.step=0;mus.t=t+.05;g.cancelScheduledValues(t);g.setValueAtTime(0,t);g.linearRampToValueAtTime(musLevel(),t+2);return}
  g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+1.1);clearTimeout(mus.swap);
  mus.swap=setTimeout(()=>{mus.theme=name;mus.next=null;mus.step=0;mus.t=ac.currentTime+.05;const t2=ac.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.linearRampToValueAtTime(musLevel(),t2+(name=='escape'?.6:2.2))},1150)}
-function pickTheme(){if(!mus.out)return;let n='forest';if(mode==='win'||cur&&cur.k=='Z')n='dawn';else if(tide)n='escape';else if(mode==='play'&&cur&&cur.k=='E'&&!S.lit)n='heart';else if(mode==='play'&&cur&&cur.k=='F')n='cave';setTheme(n)}
+function pickTheme(){if(!mus.out)return;let n='forest';if(mode==='win'||cur&&cur.k=='Z')n='dawn';else if(tide)n='escape';else if(mode!=='title'&&cur&&cur.k=='E'&&!S.lit)n='heart';else if(mode!=='title'&&cur&&cur.k=='F')n='cave';setTheme(n)}
 function musToggle(){mus.on=!mus.on;try{localStorage.setItem('lumenfondo-musica',mus.on?'1':'0')}catch(e){}
  document.querySelectorAll('.mus').forEach(b=>{b.textContent='Musica: '+(mus.on?'sì':'no');b.setAttribute('aria-pressed',mus.on)});
  if(mus.out){const g=mus.out.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(musLevel(),t+.4)}}
-const sfx={jump:()=>tone(300,600,.12,'triangle',.07),wall:()=>tone(380,760,.12,'triangle',.07),dj:()=>tone(500,950,.15,'triangle',.08),shot:()=>tone(1200,600,.1,'sine',.06),hit:()=>tone(200,80,.12,'square',.07),hurt:()=>tone(160,60,.3,'sawtooth',.08),dash:()=>tone(120,700,.16,'triangle',.08),pick:()=>{tone(523,1046,.25,'triangle',.08);setTimeout(()=>tone(784,1568,.3,'triangle',.07),120)},brk:()=>tone(90,40,.35,'sawtooth',.1),save:()=>tone(392,784,.4,'sine',.08),heart:()=>{[262,330,392,523].forEach((f,i)=>setTimeout(()=>tone(f,f*2,.6,'sine',.09),i*140))}};
+const sfx={talk:w=>tone(w=='v'?330:w=='f'?620:480,w=='v'?300:w=='f'?700:470,.22,'sine',.035),jump:()=>tone(300,600,.12,'triangle',.07),wall:()=>tone(380,760,.12,'triangle',.07),dj:()=>tone(500,950,.15,'triangle',.08),shot:()=>tone(1200,600,.1,'sine',.06),hit:()=>tone(200,80,.12,'square',.07),hurt:()=>tone(160,60,.3,'sawtooth',.08),dash:()=>tone(120,700,.16,'triangle',.08),pick:()=>{tone(523,1046,.25,'triangle',.08);setTimeout(()=>tone(784,1568,.3,'triangle',.07),120)},brk:()=>tone(90,40,.35,'sawtooth',.1),save:()=>tone(392,784,.4,'sine',.08),heart:()=>{[262,330,392,523].forEach((f,i)=>setTimeout(()=>tone(f,f*2,.6,'sine',.09),i*140))}};
 
 /* ---------- world ---------- */
 function roomAt(tx,ty){if(cur&&tx>=cur.ox&&ty>=cur.oy&&tx<cur.ox+cur.w&&ty<cur.oy+cur.h)return cur;for(const r of rooms)if(tx>=r.ox&&ty>=r.oy&&tx<r.ox+r.w&&ty<r.oy+r.h)return r;return null}
@@ -459,7 +475,8 @@ function spawnRoom(r){en=[];items=items.filter(i=>i.t=='o'&&inRoom(r,i.x,i.y));s
   if(e.ch=='Z')items.push({t:'Z',x:x-6,y:y-18,w:28,h:34,id})}}
 function enter(r,silent){cur=r;if(!S.visited.includes(r.k))S.visited.push(r.k);spawnRoom(r);drawMini();
  if(!silent){const n=$('rname');n.textContent=r.n;n.style.opacity=1;clearTimeout(n._t);n._t=setTimeout(()=>n.style.opacity=0,1500)}
- if(r.k=='Z'&&tide){tide=null;S.done=true;save();toast('Ce l\'hai fatta','L\'ombra si ritira. Raggiungi il germoglio nella luce.',3600)}}
+ if(r.k=='Z'&&tide){tide=null;S.done=true;save();tell('Z',()=>toast('Ce l\'hai fatta','L\'ombra si ritira. Raggiungi il germoglio nella luce.',3600))}
+ else if(!silent&&(r.k=='B'||r.k=='E'&&!S.lit))setTimeout(()=>{if(mode==='play'&&cur===r&&!deathT)tell(r.k)},700)}
 function camTarget(){let tx=p.x+5-VW/2+p.face*22,ty=p.y+7-VH/2+(p.vy>3?28:0);
  tx=cur.w*T<VW?(cur.x0+cur.x1)/2-VW/2:clamp(tx,cur.x0,cur.x1-VW);ty=cur.h*T<VH?(cur.y0+cur.y1)/2-VH/2:clamp(ty,cur.y0,cur.y1-VH);return[tx,ty]}
 
@@ -538,9 +555,9 @@ function step(){
   if(it.t=='S'){if(!tide&&!it.cd&&(p.hp<S.maxHp||Math.abs(S.spawn.x-(it.x+5))>1||Math.abs(S.spawn.y-(it.y+10))>1)){S.spawn={x:it.x+5,y:it.y+10};p.hp=S.maxHp;hud();save();sfx.save();toast('Fiamma ravvivata','Partita salvata. Qui tornerai se la lanterna si spegne.',2600);for(let i=0;i<16;i++)parts.push({x:it.x+10,y:it.y+6,vx:(Math.random()-.5)*2,vy:-Math.random()*2,l:40,c:'#ffb347',s:2,g:-.02})}it.cd=120}
   else if(it.t=='o'){p.hp=Math.min(S.maxHp,p.hp+1);it.dead=1;hud();sfx.save()}
   else if(it.t=='G'){if(!S.lit){S.lit=true;S.spawn={x:it.x+7,y:it.y+12};p.hp=S.maxHp;hud();bake(byK.E);flash=40;shake=24;sfx.heart();startTide();save();
-    toast('Il Cuore si risveglia…','…e l\'ombra sale dalle radici! Fuggi verso l\'alto, oltre il sigillo.',4200);for(let i=0;i<70;i++){const a=Math.random()*7,v=1+Math.random()*4;parts.push({x:it.x+12,y:it.y+13,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:60,c:i%3?'#e8fffb':'#ffd27a',s:2,g:0})}}}
-  else if(it.t=='Z'){if(S.done&&mode==='play')win()}
-  else{it.dead=1;S.got.push(it.id);if(it.t=='C'){S.maxHp++;p.hp=S.maxHp}hud();save();sfx.pick();shake=6;flash=10;toast(ITEMS[it.t][0],ITEMS[it.t][1],4600);
+    setTimeout(()=>tell('lit',()=>toast('Il Cuore si risveglia…','…e l\'ombra sale dalle radici! Fuggi verso l\'alto, oltre il sigillo.',4200)),900);for(let i=0;i<70;i++){const a=Math.random()*7,v=1+Math.random()*4;parts.push({x:it.x+12,y:it.y+13,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:60,c:i%3?'#e8fffb':'#ffd27a',s:2,g:0})}}}
+  else if(it.t=='Z'){if(S.done&&mode==='play')tell('end',win)}
+  else{it.dead=1;S.got.push(it.id);if(it.t=='C'){S.maxHp++;p.hp=S.maxHp}hud();save();sfx.pick();shake=6;flash=10;{const t=it.t;setTimeout(()=>tell(t,()=>toast(ITEMS[t][0],ITEMS[t][1],4600)),500)}
    for(let i=0;i<30;i++)parts.push({x:it.x+6,y:it.y+6,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,l:45,c:i%2?'#ffe6a8':'#6ff0e0',s:2,g:0})}}
  items=items.filter(i=>!i.dead);
  // shadow tide
@@ -639,17 +656,62 @@ function drawMini(){if(S)drawMap($('mini'),false)}
 let toastT;function toast(t,b,ms){const el=$('toast');el.querySelector('b').textContent=t;el.querySelector('span').textContent=b;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,(ms||2500)*1.3)}
 function show(id,on){$(id).classList.toggle('on',on)}
 const RELICS=['D','L','H','C'];
+/* ---------- storia raccontata ---------- */
+// Chi parla: n = narratore, f = Favilla, v = la voce del Cuore.
+const WHO={n:'',f:'Favilla',v:'Voce dal profondo'};
+const STORY={
+ intro:[['n','Un tempo il Cuore della Foresta batteva di luce, e ogni foglia ne portava un riflesso.'],
+  ['n','Poi, una notte, il Cuore tacque. Dalle radici salì l\'ombra, e le lanterne si spensero una dopo l\'altra.'],
+  ['n','Ne rimase accesa una sola, nelle mani più piccole della foresta.'],
+  ['f','Tocca a me, allora. Scenderò fino al Cuore e lo riaccenderò.']],
+ B:[['v','…Favilla… scendi… sono ancora qui…'],
+  ['f','Questa voce… arriva dal fondo della foresta. Sta chiamando me?']],
+ D:[['n','Due piume di brace, ancora tiepide. Appartenevano agli uccelli di fuoco che un tempo vegliavano sulla foresta.'],
+  ['f','Mi sento leggera… come se l\'aria stessa volesse sorreggermi.']],
+ L:[['n','La Foglia d\'Ambra cadde dal primo ramo del Cuore, il giorno in cui la foresta nacque.'],
+  ['v','Lasciati portare dal vento, piccola lanterna. Il vento ricorda la strada.']],
+ H:[['n','Nella scheggia è rimasto chiuso un soffio della tempesta che, molto tempo fa, spezzò le radici.'],
+  ['f','Le radici incrinate non mi fermeranno più.']],
+ C:[['n','Nascosto in fondo alla grotta, un vaso di fiamma che nessuno ricordava più.'],
+  ['f','Grazie, chiunque tu sia stato. Ora la mia lanterna brucia più forte.']],
+ E:[['v','Sei arrivata fin qui… Sono stanco, Favilla. L\'ombra mi stringe le radici.'],
+  ['v','Dammi la tua fiamma. Ma quando mi sveglierò, l\'ombra si sveglierà con me, e cercherà te.'],
+  ['f','Allora correrò più veloce dell\'ombra.']],
+ lit:[['v','Brucio di nuovo! Ora corri, Favilla: verso l\'alto, verso l\'alba!']],
+ Z:[['n','L\'ombra si fermò al confine della luce. Poi, piano piano, tornò a dormire sotto le radici.'],
+  ['f','Ce l\'ho fatta… Quel germoglio laggiù: sembra che mi stia aspettando.']],
+ end:[['n','Favilla posò la lanterna accanto al germoglio. La fiamma, da sola, passò dalla lanterna alla piccola pianta.'],
+  ['n','Quella notte la foresta tornò a brillare. E ancora oggi, a ogni tramonto, si racconta di una piccola custode che corse più veloce dell\'ombra.']]};
+let story=null;
+const TEST=location.hash==='#test';
+// Mostra una scena (una sola volta per partita); then() parte quando la scena finisce.
+function tell(id,then){if(TEST&&!window.LF?.story||(S.story||(S.story=[])).includes(id)){then&&then();return}
+ if(mode!=='play'||deathT){if(mode==='map'||mode==='story'||deathT)setTimeout(()=>tell(id,then),500);return}
+ story={id,lines:STORY[id],i:0,then};mode='story';
+ for(const k in keys)keys[k]=0;for(const k in touch)touch[k]=0;sync();
+ document.querySelectorAll('#btns .on,#dpad .on').forEach(b=>b.classList.remove('on'));show('story',true);document.body.classList.add('tale');storyLine()}
+function storyLine(){const[w,t]=story.lines[story.i],el=$('story');
+ const who=el.querySelector('.who');who.textContent=WHO[w];who.className='who px '+w;who.style.display=WHO[w]?'':'none';
+ const tx=el.querySelector('.txt');tx.className='txt '+w;tx.textContent='';story.full=t;story.n=0;story.t0=performance.now();
+ el.querySelector('.more').style.visibility='hidden';sfx.talk&&sfx.talk(w)}
+function storyType(){if(!story||story.n>=story.full.length)return;
+ const n=matchMedia('(prefers-reduced-motion:reduce)').matches?story.full.length:Math.min(story.full.length,Math.floor((performance.now()-story.t0)/28));
+ if(n!==story.n){story.n=n;$('story').querySelector('.txt').textContent=story.full.slice(0,n);if(n>=story.full.length)$('story').querySelector('.more').style.visibility=''}}
+function storyNext(){if(!story)return;if(story.n<story.full.length){story.n=story.full.length;$('story').querySelector('.txt').textContent=story.full;$('story').querySelector('.more').style.visibility='';return}
+ if(++story.i<story.lines.length){storyLine();return}
+ const then=story.then;S.story.push(story.id);save();mode='play';story=null;show('story',false);document.body.classList.remove('tale');then&&then()}
+$('story').addEventListener('pointerdown',e=>{e.preventDefault();audioOn();storyNext()});
 function openMap(){if(mode!=='play')return;mode='map';drawMap($('mapc'),true);$('mapinfo').textContent=`Luoghi scoperti ${S.visited.length} di ${rooms.length} · Reliquie ${RELICS.filter(has).length} di 4 · Tempo ${fmt(S.time)}`;show('mapov',true);$('bMapClose').focus()}
 function closeMap(){show('mapov',false);mode='play'}
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-function win(){mode='win';$('winp').textContent=`Grazie a Favilla il Cuore della Foresta arde di nuovo e l'ombra si è ritirata. Tempo: ${fmt(S.time)}, con ${RELICS.filter(has).length} reliquie su 4 e ${S.visited.length} luoghi scoperti su ${rooms.length}.`;try{localStorage.removeItem(KEY)}catch(e){}show('win',true);$('bAgain').focus()}
+function win(){mode='win';$('winp').textContent=`Grazie a Favilla il Cuore della Foresta arde di nuovo e l'ombra si è ritirata. Tempo: ${fmt(S.time)}, con ${RELICS.filter(has).length} reliquie su 4 e ${S.visited.length} luoghi scoperti su ${rooms.length}.`;try{localStorage.removeItem(KEY)}catch(e){}show('win',true);setTimeout(()=>mode==='win'&&$('bAgain').focus(),600)}
 
 /* ---------- start / menus ---------- */
 function begin(s){S=s;broken=new Set(S.broken);tide=null;deathT=0;rooms.forEach(bake);
  const pos=S.lit&&!S.done?{x:S.spawn.x,y:S.spawn.y,hp:S.maxHp}:S.pos||{x:S.spawn.x,y:S.spawn.y,hp:S.maxHp};
  p=newPlayer(pos.x,pos.y,Math.max(1,pos.hp||S.maxHp));enter(rooms.find(r=>inRoom(r,p.x+5,p.y+7))||byK.A);[cam.x,cam.y]=camTarget();hud();
- if(S.lit&&!S.done)startTide();mode='play';['title','mapov','win'].forEach(i=>show(i,false));
- if(!S.time)setTimeout(()=>toast('Favilla si risveglia','Vai verso destra. Salto per saltare, Scintilla per colpire. I santuari con la fiamma salvano la partita.',4200),1600)}
+ if(S.lit&&!S.done)startTide();mode='play';story=null;document.body.classList.remove('tale');['title','mapov','win','story'].forEach(i=>show(i,false));
+ if(!S.time)setTimeout(()=>tell('intro',()=>toast('Favilla si risveglia','Vai verso destra. Salto per saltare, Scintilla per colpire. I santuari con la fiamma salvano la partita.',4200)),900)}
 function menu(){mode='title';show('mapov',false);show('win',false);show('title',true);const s=load();$('bCont').style.display=s?'':'none';(s?$('bCont'):$('bNew')).focus()}
 $('bCont').onclick=()=>{audioOn();const s=load();if(s)begin(s)};
 $('bNew').onclick=()=>{audioOn();begin(fresh())};
@@ -662,18 +724,18 @@ if(!mus.on){mus.on=true;musToggle()}
 /* ---------- input ---------- */
 const KM={KeyN:'mus',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowDown:'d',KeyS:'d',KeyZ:'jump',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyK:'jump',KeyX:'atk',KeyJ:'atk',KeyC:'dash',KeyL:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyM:'map',Tab:'map'};
 function sync(){for(const k in inp)inp[k]=(keys[k]||0)+(touch[k]||0)>0?1:0}
-addEventListener('keydown',e=>{audioOn();const k=KM[e.code];if(!k)return;if(mode==='play'||k==='map')e.preventDefault();
+addEventListener('keydown',e=>{audioOn();if(mode==='story'){if(!e.repeat&&(['jump','atk','dash'].includes(KM[e.code])||e.code==='Enter')){e.preventDefault();storyNext()}return}const k=KM[e.code];if(!k)return;if(mode==='play'||k==='map')e.preventDefault();
  if(k==='map'){if(!e.repeat)mode==='map'?closeMap():openMap();return}if(k==='mus'){if(!e.repeat)musToggle();return}keys[k]=1;sync()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k){keys[k]=0;sync()}});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;for(const k in touch)touch[k]=0;sync()});
 const dp=$('dpad'),dpIds=new Map();
 function dpUpdate(){touch.l=touch.r=0;for(const d of dpIds.values())touch[d]=1;dp.querySelectorAll('b').forEach(b=>b.classList.toggle('on',!!touch[b.dataset.d]));sync()}
 const dpPick=e=>{const r=dp.getBoundingClientRect();return e.clientX<r.left+r.width/2?'l':'r'};
-dp.addEventListener('pointerdown',e=>{audioOn();e.preventDefault();dp.setPointerCapture(e.pointerId);dpIds.set(e.pointerId,dpPick(e));dpUpdate()});
+dp.addEventListener('pointerdown',e=>{audioOn();e.preventDefault();if(mode==='story')return;dp.setPointerCapture(e.pointerId);dpIds.set(e.pointerId,dpPick(e));dpUpdate()});
 dp.addEventListener('pointermove',e=>{if(dpIds.has(e.pointerId)){dpIds.set(e.pointerId,dpPick(e));dpUpdate()}});
 for(const ev of['pointerup','pointercancel','lostpointercapture'])dp.addEventListener(ev,e=>{dpIds.delete(e.pointerId);dpUpdate()});
 document.querySelectorAll('#btns button').forEach(b=>{const k=b.dataset.k,ids=new Set();
- b.addEventListener('pointerdown',e=>{audioOn();e.preventDefault();if(k==='map'){mode==='map'?closeMap():openMap();return}b.setPointerCapture(e.pointerId);ids.add(e.pointerId);touch[k]=1;b.classList.add('on');sync()});
+ b.addEventListener('pointerdown',e=>{audioOn();e.preventDefault();if(mode==='story'){storyNext();return}if(k==='map'){mode==='map'?closeMap():openMap();return}b.setPointerCapture(e.pointerId);ids.add(e.pointerId);touch[k]=1;b.classList.add('on');sync()});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{ids.delete(e.pointerId);if(!ids.size){touch[k]=0;b.classList.remove('on');sync()}});
  b.addEventListener('contextmenu',e=>e.preventDefault())});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'){save();openMap()}if(ac)try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
@@ -681,14 +743,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='pl
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0;
 function tick(){step();Object.assign(prev,inp)}
-function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){tick();acc-=1000/60}draw();if(mode==='play'&&frame%30==0)drawMini();if(frame%20==0)pickTheme();requestAnimationFrame(loop)}
+function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){tick();acc-=1000/60}draw();storyType();if(mode==='play'&&frame%30==0)drawMini();if(frame%20==0)pickTheme();requestAnimationFrame(loop)}
 function start(d){
  if(d&&d.save&&d.mode==='play')begin(d.save);
  else{S=load()||fresh();broken=new Set(S.broken);rooms.forEach(bake);p=newPlayer(S.spawn.x,S.spawn.y,S.maxHp);cur=rooms.find(r=>inRoom(r,p.x+5,p.y+7))||byK.A;spawnRoom(cur);[cam.x,cam.y]=camTarget();menu()}
  requestAnimationFrame(loop)}
-window.claude?.hot?.snapshot(()=>{if(mode==='play'&&p&&!tide&&!deathT)S.pos={x:p.x,y:p.y,hp:p.hp};return{save:S,mode:mode==='map'?'play':mode}});
+window.claude?.hot?.snapshot(()=>{if((mode==='play'||mode==='story')&&p&&!tide&&!deathT)S.pos={x:p.x,y:p.y,hp:p.hp};return{save:S,mode:mode==='map'||mode==='story'?'play':mode}});
 // Hook per i test automatici (tools/): attivo solo con #test nell'indirizzo.
-if(location.hash==='#test')window.LF={get p(){return p},get S(){return S},get cur(){return cur},get tide(){return tide},get en(){return en},get mode(){return mode},mus,inp,tick,begin,fresh,byK,T,give:c=>S.got.push('test:'+c),put:(k,x,y)=>{const r=byK[k];p.x=(r.ox+x)*T+3;p.y=(r.oy+y)*T+2;p.vx=p.vy=0;enter(r,true);[cam.x,cam.y]=camTarget()}};
+if(location.hash==='#test')window.LF={story:false,storyNext,get story_(){return story},get p(){return p},get S(){return S},get cur(){return cur},get tide(){return tide},get en(){return en},get mode(){return mode},mus,inp,tick,begin,fresh,byK,T,give:c=>S.got.push('test:'+c),put:(k,x,y)=>{const r=byK[k];p.x=(r.ox+x)*T+3;p.y=(r.oy+y)*T+2;p.vx=p.vy=0;enter(r,true);[cam.x,cam.y]=camTarget()}};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 // Web app installabile: la cache offline vale solo sul sito del gioco (non nell'app nativa né nell'anteprima).
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
