@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lumenfondo</title>
-<meta name="claude:search" content="Lumenfondo è un metroidvania in pixel art per smartphone ambientato in una foresta notturna luminosa: guidi un piccolo portatore di lanterna che rimbalza sulle pareti, plana sulle correnti d'aria e scatta attraverso radici incrinate. Si esplorano stanze grandi con telecamera che segue, si sbloccano poteri, si combatte con una scintilla a mira automatica e si fugge verso l'alba mentre l'ombra sale. Controlli touch o tastiera, mappa e santuari di salvataggio. Platform d'esplorazione 2D atmosferico.">
+<meta name="claude:search" content="Lumenfondo è un metroidvania in pixel art per smartphone ambientato in una foresta notturna luminosa: guidi Favilla, piccola custode di una lanterna, che rimbalza sulle pareti, plana sulle correnti d'aria e scatta attraverso radici incrinate. Si esplorano stanze grandi con telecamera che segue, si sbloccano poteri, si combatte con una scintilla a mira automatica e si fugge verso l'alba mentre l'ombra sale. Controlli touch o tastiera, mappa e santuari di salvataggio. Platform d'esplorazione 2D atmosferico.">
 <meta name="theme-color" content="#0a1d3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -80,7 +80,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#12284a 0%,var(--bg) 62%);col
  <div id="toast"><b class="px"></b><span></span></div>
  <div class="ov on" id="title">
   <h1 class="px">Lumenfondo</h1>
-  <p>Il Cuore della foresta si è spento e l'ombra sale dalle radici. Porta la tua lanterna fino in fondo e riaccendilo.</p>
+  <p>Il Cuore della foresta si è spento e l'ombra sale dalle radici. Tu sei Favilla, custode dell'ultima lanterna: scendi fino in fondo e riaccendilo.</p>
   <div class="row"><button id="bCont">Continua</button><button id="bNew" class="alt">Nuova partita</button></div>
   <div class="row"><button class="alt mus" aria-pressed="true">Musica: sì</button></div>
  </div>
@@ -289,7 +289,7 @@ const ROOMS=[
 "#.....................Z......#",
 "#############....#############"]}];
 // ROOMS:END
-const ITEMS={D:['Ali di Brace','Ora puoi saltare di nuovo a mezz\'aria.'],L:['Foglia d\'Ambra','Tieni premuto Salto mentre cadi per planare. Le correnti d\'aria ti spingono in alto.'],H:['Scheggia del Vento','Premi Scatto per lanciarti in avanti e sfondare le radici incrinate.'],C:['Vaso di Fiamma','La tua lanterna regge un colpo in più.']};
+const ITEMS={D:['Ali di Brace','Ora Favilla può saltare di nuovo a mezz\'aria.'],L:['Foglia d\'Ambra','Favilla può planare: tieni premuto Salto mentre cadi per planare. Le correnti d\'aria ti spingono in alto.'],H:['Scheggia del Vento','Favilla può scattare: premi Scatto per lanciarti in avanti e sfondare le radici incrinate.'],C:['Vaso di Fiamma','La lanterna di Favilla regge un colpo in più.']};
 const HINTS=[
  {k:'B',x:4,y:11,r:6,t:'Rimbalza sulle pareti',b:'Salta contro una parete e poi salta di nuovo: così risali anche i pozzi più stretti.'},
  {k:'B',x:3,y:31,r:4,t:'Radici incrinate',b:'Sembrano fragili. Forse un giorno potrai sfondarle.',c:()=>!has('H')},
@@ -467,7 +467,7 @@ function camTarget(){let tx=p.x+5-VW/2+p.face*22,ty=p.y+7-VH/2+(p.vy>3?28:0);
 function newPlayer(x,y,hp){return{x,y,w:10,h:14,vx:0,vy:0,face:1,gr:false,coy:0,buf:0,air:0,dash:0,dcd:0,canDash:true,acd:0,inv:0,hp,drop:0,wall:0,wcoy:0,wdir:0,lock:0,glide:0,a:0,sx:1,sy:1,safe:{x,y},scarf:Array.from({length:6},()=>({x:x+5,y:y+6}))}}
 function hurt(n,fx){if(p.inv>0||p.dash>0||deathT)return;p.hp-=n;p.inv=75;p.vx=(p.x+p.w/2<fx?-1:1)*2.6;p.vy=-3.2;p.lock=10;shake=9;sfx.hurt();
  for(let i=0;i<10;i++)parts.push({x:p.x+5,y:p.y+7,vx:(Math.random()-.5)*3,vy:-Math.random()*3,l:30,c:'#ffb347',s:2,g:.15});hud();if(p.hp<=0)die()}
-function die(){if(deathT)return;p.hp=0;hud();deathT=100;toast(tide?'L\'ombra ti ha raggiunto':'La lanterna si spegne…',tide?'Riprova: sali più in fretta!':'Ritorni all\'ultimo santuario.',2200)}
+function die(){if(deathT)return;p.hp=0;hud();deathT=100;toast(tide?'L\'ombra ha raggiunto Favilla':'La lanterna di Favilla si spegne…',tide?'Riprova: sali più in fretta!':'Ritorni all\'ultimo santuario.',2200)}
 function respawn(){deathT=0;const sp=S.spawn;p=newPlayer(sp.x,sp.y,S.maxHp);enter(rooms.find(r=>inRoom(r,p.x+5,p.y+7))||byK.A,true);[cam.x,cam.y]=camTarget();if(S.lit&&!S.done)startTide();hud()}
 function startTide(){tide={y:byK.E.y1+24,delay:240}}
 function nearestEnemy(){let b=null,bd=170;for(const e of en){const d=Math.hypot(e.x+e.w/2-p.x-5,e.y+e.h/2-p.y-7);if(d<bd&&e.x+e.w>cam.x&&e.x<cam.x+VW&&e.y+e.h>cam.y&&e.y<cam.y+VH){bd=d;b=e}}return b}
@@ -642,14 +642,14 @@ const RELICS=['D','L','H','C'];
 function openMap(){if(mode!=='play')return;mode='map';drawMap($('mapc'),true);$('mapinfo').textContent=`Luoghi scoperti ${S.visited.length} di ${rooms.length} · Reliquie ${RELICS.filter(has).length} di 4 · Tempo ${fmt(S.time)}`;show('mapov',true);$('bMapClose').focus()}
 function closeMap(){show('mapov',false);mode='play'}
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-function win(){mode='win';$('winp').textContent=`Hai riacceso il Cuore della Foresta e sei sfuggito all'ombra in ${fmt(S.time)}, con ${RELICS.filter(has).length} reliquie su 4 e ${S.visited.length} luoghi scoperti su ${rooms.length}.`;try{localStorage.removeItem(KEY)}catch(e){}show('win',true);$('bAgain').focus()}
+function win(){mode='win';$('winp').textContent=`Grazie a Favilla il Cuore della Foresta arde di nuovo e l'ombra si è ritirata. Tempo: ${fmt(S.time)}, con ${RELICS.filter(has).length} reliquie su 4 e ${S.visited.length} luoghi scoperti su ${rooms.length}.`;try{localStorage.removeItem(KEY)}catch(e){}show('win',true);$('bAgain').focus()}
 
 /* ---------- start / menus ---------- */
 function begin(s){S=s;broken=new Set(S.broken);tide=null;deathT=0;rooms.forEach(bake);
  const pos=S.lit&&!S.done?{x:S.spawn.x,y:S.spawn.y,hp:S.maxHp}:S.pos||{x:S.spawn.x,y:S.spawn.y,hp:S.maxHp};
  p=newPlayer(pos.x,pos.y,Math.max(1,pos.hp||S.maxHp));enter(rooms.find(r=>inRoom(r,p.x+5,p.y+7))||byK.A);[cam.x,cam.y]=camTarget();hud();
  if(S.lit&&!S.done)startTide();mode='play';['title','mapov','win'].forEach(i=>show(i,false));
- if(!S.time)setTimeout(()=>toast('Benvenuto nella foresta','Vai verso destra. Salto per saltare, Scintilla per colpire. I santuari con la fiamma salvano la partita.',4200),1600)}
+ if(!S.time)setTimeout(()=>toast('Favilla si risveglia','Vai verso destra. Salto per saltare, Scintilla per colpire. I santuari con la fiamma salvano la partita.',4200),1600)}
 function menu(){mode='title';show('mapov',false);show('win',false);show('title',true);const s=load();$('bCont').style.display=s?'':'none';(s?$('bCont'):$('bNew')).focus()}
 $('bCont').onclick=()=>{audioOn();const s=load();if(s)begin(s)};
 $('bNew').onclick=()=>{audioOn();begin(fresh())};
